@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rover Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ── Reset & base ────────────────────────────────────────────────────── */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #c9d1d9;
+        --dim: #6e7681;
+        --green: #3fb950;
+        --yellow: #d29922;
+        --red: #f85149;
+        --blue: #58a6ff;
+        --purple: #bc8cff;
+        --accent: #238636;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+        font-size: 14px;
+      }
+
+      /* ── Layout ──────────────────────────────────────────────────────────── */
+      .app {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        height: 100vh;
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+
+      /* ── Header ──────────────────────────────────────────────────────────── */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 0 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #238636, #2ea043);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+
+      .brand h1 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: 0.02em;
+      }
+
+      .brand small {
+        display: block;
+        font-size: 0.72rem;
+        color: var(--dim);
+        font-weight: 400;
+      }
+
+      /* Status pill */
+      .status-pill {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--dim);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 4px 12px;
+        transition: color 0.3s;
+      }
+
+      .status-pill .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--dim);
+        transition: background 0.3s;
+        animation: none;
+      }
+
+      .status-pill.connected .dot {
+        background: var(--green);
+        animation: pulse 1.5s infinite;
+      }
+
+      .status-pill.connected {
+        color: var(--green);
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+
+      /* ── Stats bar ───────────────────────────────────────────────────────── */
+      .stats {
+        display: flex;
+        gap: 12px;
+        padding: 14px 0 10px;
+      }
+
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 16px;
+        flex: 1;
+      }
+
+      .stat-card .label {
+        font-size: 0.68rem;
+        color: var(--dim);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .stat-card .value {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-top: 2px;
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      /* ── Log panel ───────────────────────────────────────────────────────── */
+      .log-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 16px;
+      }
+
+      .log-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .log-toolbar span {
+        font-size: 0.75rem;
+        color: var(--dim);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+      }
+
+      #clear-btn {
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--dim);
+        border-radius: 6px;
+        padding: 3px 10px;
+        font-size: 0.72rem;
+        cursor: pointer;
+        font-family: inherit;
+        transition:
+          color 0.2s,
+          border-color 0.2s;
+      }
+
+      #clear-btn:hover {
+        color: var(--text);
+        border-color: var(--text);
+      }
+
+      #log-container {
+        overflow-y: auto;
+        flex: 1;
+        padding: 8px 0;
+        max-height: calc(100vh - 240px);
+      }
+
+      /* ── Log lines ───────────────────────────────────────────────────────── */
+      .log-line {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 5px 16px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        border-bottom: 1px solid transparent;
+        animation: fadeIn 0.25s ease;
+        transition: background 0.15s;
+      }
+
+      .log-line:hover {
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .log-ts {
+        color: var(--dim);
+        flex-shrink: 0;
+        min-width: 68px;
+      }
+
+      .log-msg {
+        flex: 1;
+        word-break: break-word;
+      }
+
+      /* colour-coding by keyword */
+      .log-line.fwd .log-msg {
+        color: var(--green);
+      }
+      .log-line.evade .log-msg {
+        color: var(--yellow);
+      }
+      .log-line.obs .log-msg {
+        color: var(--red);
+      }
+      .log-line.pit .log-msg {
+        color: var(--purple);
+      }
+      .log-line.sensor .log-msg {
+        color: var(--dim);
+      }
+
+      .log-line.fwd {
+        border-left: 2px solid var(--green);
+      }
+      .log-line.evade {
+        border-left: 2px solid var(--yellow);
+      }
+      .log-line.obs {
+        border-left: 2px solid var(--red);
+      }
+      .log-line.pit {
+        border-left: 2px solid var(--purple);
+      }
+      .log-line.sensor {
+        border-left: 2px solid transparent;
+      }
+
+      /* ── Empty state ─────────────────────────────────────────────────────── */
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 160px;
+        color: var(--dim);
+        font-size: 0.85rem;
+        gap: 6px;
+      }
+
+      .empty-state .icon {
+        font-size: 2rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Header -->
+      <header>
+        <div class="brand">
+          <div class="brand-icon">🤖</div>
+          <div>
+            <h1>Autonomous Rover</h1>
+            <small>Antriksh Club · Live Telemetry</small>
+          </div>
+        </div>
+        <div class="status-pill" id="status-pill">
+          <span class="dot"></span>
+          <span id="status-text">Connecting…</span>
+        </div>
+      </header>
+
+      <!-- Stats -->
+      <div>
+        <div class="stats">
+          <div class="stat-card">
+            <div class="label">Total Events</div>
+            <div class="value" id="stat-total">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Forward</div>
+            <div class="value" id="stat-fwd" style="color: var(--green)">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Evades</div>
+            <div class="value" id="stat-evade" style="color: var(--yellow)">
+              0
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Obstacles</div>
+            <div class="value" id="stat-obs" style="color: var(--red)">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Potholes</div>
+            <div class="value" id="stat-pit" style="color: var(--purple)">
+              0
+            </div>
+          </div>
+        </div>
+
+        <!-- Log panel -->
+        <div class="log-panel">
+          <div class="log-toolbar">
+            <span>📡 Live Log Stream</span>
+            <button id="clear-btn">Clear</button>
+          </div>
+          <div id="log-container">
+            <!-- Pre-loaded history from server -->
+            {% if history %} {% for entry in history %}
+            <!-- history entries rendered by JS below via init -->
+            {% endfor %} {% else %}
+            <div class="empty-state" id="empty-state">
+              <span class="icon">📭</span>
+              <span>Waiting for rover events…</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ── State ──────────────────────────────────────────────────────────────────
+      const stats = { total: 0, fwd: 0, evade: 0, obs: 0, pit: 0 };
+
+      // Pre-loaded history from Flask template
+      const history = {{ history | tojson }};
+
+      // ── DOM refs ───────────────────────────────────────────────────────────────
+      const container  = document.getElementById('log-container');
+      const pill       = document.getElementById('status-pill');
+      const statusText = document.getElementById('status-text');
+      const emptyState = document.getElementById('empty-state');
+
+      // ── Classify a log message ─────────────────────────────────────────────────
+      function classify(msg) {
+        const m = msg.toUpperCase();
+        if (m.includes('[FORWARD]'))   return 'fwd';
+        if (m.includes('[EVADE]'))     return 'evade';
+        if (m.includes('OBSTACLE'))    return 'obs';
+        if (m.includes('POTHOLE'))     return 'pit';
+        if (m.includes('[ULTRASONIC]') || m.includes('[IR]')) return 'sensor';
+        return '';
+      }
+
+      // ── Append a log line to the panel ────────────────────────────────────────
+      function appendLog(msg, ts) {
+        // Remove empty state placeholder
+        if (emptyState) emptyState.remove();
+
+        const cls = classify(msg);
+        const div = document.createElement('div');
+        div.className = `log-line ${cls}`;
+        div.innerHTML = `
+          <span class="log-ts">${ts || '--:--:--'}</span>
+          <span class="log-msg">${escapeHtml(msg)}</span>
+        `;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+
+        // Update counters
+        stats.total++;
+        if (cls === 'fwd')   stats.fwd++;
+        if (cls === 'evade') stats.evade++;
+        if (cls === 'obs')   stats.obs++;
+        if (cls === 'pit')   stats.pit++;
+
+        document.getElementById('stat-total').textContent = stats.total;
+        document.getElementById('stat-fwd').textContent   = stats.fwd;
+        document.getElementById('stat-evade').textContent = stats.evade;
+        document.getElementById('stat-obs').textContent   = stats.obs;
+        document.getElementById('stat-pit').textContent   = stats.pit;
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      }
+
+      // ── Load pre-loaded history ────────────────────────────────────────────────
+      const now = new Date();
+      const nowStr = now.toTimeString().slice(0,8);
+      history.forEach(entry => appendLog(entry, nowStr));
+
+      // ── SSE connection ─────────────────────────────────────────────────────────
+      function connectSSE() {
+        const es = new EventSource('/stream');
+
+        es.onopen = () => {
+          pill.classList.add('connected');
+          statusText.textContent = 'Live';
+        };
+
+        es.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            appendLog(data.log, data.ts);
+          } catch (e) {
+            appendLog(event.data, nowStr);
+          }
+        };
+
+        es.onerror = () => {
+          pill.classList.remove('connected');
+          statusText.textContent = 'Reconnecting…';
+          es.close();
+          setTimeout(connectSSE, 3000);  // auto-reconnect after 3 s
+        };
+      }
+
+      connectSSE();
+
+      // ── Clear button ───────────────────────────────────────────────────────────
+      document.getElementById('clear-btn').addEventListener('click', () => {
+        container.innerHTML = '';
+        Object.keys(stats).forEach(k => stats[k] = 0);
+        ['total','fwd','evade','obs','pit'].forEach(k => {
+          document.getElementById(`stat-${k}`).textContent = '0';
+        });
+      });
+    </script>
+  </body>
+</html>
